@@ -1,0 +1,2227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的数字工作台 · 大转盘</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer@1.10.1/dist/APlayer.min.css">
+    <style>
+        /* ===== 原有工作台样式 (保持不变) ===== */
+        :root {
+            --primary-color: #4a90e2;
+            --text-color: #ffffff;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --good: #6ee7b7;
+        }
+        body {
+            margin: 0; padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', system-ui, sans-serif;
+            background-color: #1a1a2e;
+            background-size: cover; background-position: center; background-attachment: fixed;
+            color: var(--text-color);
+            min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+            overflow-x: hidden; padding-bottom: 80px;
+            transition: background-image 0.5s ease-in-out;
+        }
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: -1; }
+        .header { width: 100%; padding: 25px 40px; display: flex; justify-content: flex-end; align-items: center; box-sizing: border-box; }
+        .weather-box {
+            display: flex; align-items: center; gap: 10px; font-size: 1rem;
+            background: var(--glass-bg); padding: 10px 18px; border-radius: 25px;
+            backdrop-filter: blur(10px); border: 1px solid var(--glass-border); box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .main-container {
+            flex: 1; width: 100%; max-width: 800px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 20px; box-sizing: border-box; margin-top: -50px;
+        }
+        .clock-container { text-align: center; margin-bottom: 15px; }
+        .clock-time {
+            font-size: 7rem; font-weight: 800; letter-spacing: -4px; line-height: 1;
+            text-shadow: 0 8px 30px rgba(0,0,0,0.4);
+            font-family: 'DIN Alternate', 'Helvetica Neue', system-ui, sans-serif; font-variant-numeric: tabular-nums;
+        }
+        .clock-date { font-size: 1.2rem; font-weight: 400; letter-spacing: 3px; opacity: 0.9; margin-top: 15px; text-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+        .greeting { font-size: 1.5rem; margin-bottom: 35px; font-weight: 300; opacity: 0.9; text-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+        .search-container { width: 100%; position: relative; margin-bottom: 40px; display: flex; align-items: center; }
+        .engine-selector {
+            position: absolute; left: 15px; top: 50%; transform: translateY(-50%);
+            background: rgba(0,0,0,0.05); padding: 6px 12px; border-radius: 15px; cursor: pointer;
+            font-size: 0.9rem; color: #555; z-index: 10; display: flex; align-items: center; gap: 5px; user-select: none;
+        }
+        .engine-selector:hover { background: rgba(0,0,0,0.1); }
+        .engine-list {
+            display: none; position: absolute; top: 110%; left: 0; background: white; color: #333;
+            border-radius: 10px; box-shadow: 0 5px 20px rgba(0,0,0,0.2); padding: 5px 0; min-width: 100px;
+        }
+        .engine-list.show { display: block; }
+        .engine-list li { padding: 8px 15px; list-style: none; cursor: pointer; font-size: 0.9rem; }
+        .engine-list li:hover { background: #f0f0f0; color: var(--primary-color); }
+        .search-input {
+            flex: 1; padding: 16px 50px 16px 110px; border-radius: 30px; border: none;
+            background: rgba(255,255,255,0.95); font-size: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            outline: none; transition: 0.3s; box-sizing: border-box;
+        }
+        .search-input:focus { transform: scale(1.02); box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
+        .search-icon { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: #888; cursor: pointer; font-size: 1.2rem; transition: 0.2s; }
+        .search-icon:hover { color: var(--primary-color); transform: translateY(-50%) scale(1.1); }
+        .quote-box { margin-bottom: 40px; text-align: center; font-style: italic; opacity: 0.8; max-width: 600px; line-height: 1.6; font-size: 0.95rem; transition: opacity .5s; }
+        .nav-section { width: 100%; margin-bottom: 20px; }
+        .nav-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; border-left: 3px solid var(--primary-color); padding-left: 10px; opacity: 0.7; }
+        .link-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 15px; }
+        .link-card {
+            background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 16px; padding: 18px 10px;
+            text-align: center; text-decoration: none; color: white; backdrop-filter: blur(12px); transition: 0.3s;
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+        .link-card:hover { background: rgba(255,255,255,0.25); transform: translateY(-5px); box-shadow: 0 8px 25px rgba(0,0,0,0.2); }
+        .link-card i { font-size: 1.6rem; }
+        .link-card span { font-size: 0.9rem; font-weight: 500; }
+        .footer { padding: 20px; font-size: 0.8rem; opacity: 0.5; }
+        .footer a { color: white; text-decoration: none; border-bottom: 1px dashed; }
+        @media (max-width: 600px) {
+            .header { padding: 15px 20px; }
+            .clock-time { font-size: 4.5rem; letter-spacing: -2px; }
+            .clock-date { font-size: 1rem; }
+            .link-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+            .search-input { padding-left: 90px; font-size: 14px; }
+            .engine-selector { font-size: 0.8rem; padding: 4px 8px; }
+        }
+
+        /* ============ 公共玻璃面板 ============ */
+        .panel {
+            position: relative; padding: 18px 18px 14px; border-radius: 18px;
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+            box-shadow: 0 14px 40px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.06);
+            text-align: left; overflow: hidden;
+        }
+        .panel::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.32), transparent); }
+
+        /* ============ 待办模块 ============ */
+        .todo { width: 100%; margin: 0 0 22px; }
+        .todo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+        .todo-title { font-size: 1rem; font-weight: 600; letter-spacing: 1px; }
+        .todo-count { font-family: ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; font-size: 12px; color: rgba(255,255,255,.55); }
+        .todo-count b { color: var(--primary-color); font-weight: 600; }
+        .todo-progress { height: 3px; margin: 12px 0 14px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+        .todo-progress > i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--primary-color), var(--good)); transition: width .5s cubic-bezier(.2,.8,.2,1); }
+        .todo-inwrap { position: relative; margin-bottom: 6px; }
+        .todo-input { width: 100%; box-sizing: border-box; padding: 11px 46px 11px 14px; border-radius: 11px; border: 1px solid var(--glass-border); background: rgba(255,255,255,.05); color: #fff; font-size: 14px; outline: none; transition: border-color .2s, box-shadow .2s, background .2s; }
+        .todo-input::placeholder { color: rgba(255,255,255,.4); }
+        .todo-input:focus { border-color: rgba(74,144,226,.7); background: rgba(255,255,255,.08); box-shadow: 0 0 0 3px rgba(74,144,226,.15); }
+        .todo-ent { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10px; color: rgba(255,255,255,.5); border: 1px solid var(--glass-border); border-radius: 5px; padding: 2px 6px; pointer-events: none; transition: opacity .2s; }
+        .todo-input:focus + .todo-ent { opacity: 0; }
+        .todo-list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 44vh; overflow-y: auto; }
+        .todo-list::-webkit-scrollbar { width: 6px; }
+        .todo-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border-radius: 99px; }
+        .todo-item { display: flex; align-items: center; gap: 11px; padding: 9px 8px; border-radius: 10px; border: 1px solid transparent; max-height: 80px; transition: background .2s, border-color .2s, opacity .35s, transform .35s, max-height .35s, padding .35s; }
+        .todo-item:hover { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.07); }
+        .todo-item.enter { animation: tin .42s cubic-bezier(.2,.8,.2,1); }
+        .todo-item.removing { opacity: 0; transform: translateX(42px); max-height: 0; padding-top: 0; padding-bottom: 0; border-color: transparent; }
+        @keyframes tin { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+        .todo-check { flex: 0 0 auto; width: 20px; height: 20px; cursor: pointer; border: 1.6px solid rgba(255,255,255,.4); border-radius: 50%; display: grid; place-items: center; transition: border-color .2s, background .2s; }
+        .todo-check svg { width: 12px; height: 12px; opacity: 0; transform: scale(.6); transition: opacity .2s, transform .2s; }
+        .todo-check svg path { stroke: #0c1016; stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; transition: stroke-dashoffset .3s .05s; }
+        .todo-item.done .todo-check { background: var(--good); border-color: var(--good); }
+        .todo-item.done .todo-check svg { opacity: 1; transform: scale(1); }
+        .todo-item.done .todo-check svg path { stroke-dashoffset: 0; }
+        .todo-text { flex: 1; font-size: 14px; color: #eef1f7; line-height: 1.35; cursor: pointer; word-break: break-word; transition: color .25s; }
+        .todo-item.done .todo-text { color: rgba(255,255,255,.4); text-decoration: line-through; text-decoration-color: rgba(110,231,183,.6); }
+        .todo-del { flex: 0 0 auto; width: 26px; height: 26px; border: none; border-radius: 8px; cursor: pointer; background: transparent; color: rgba(255,255,255,.35); font-size: 13px; opacity: 0; transform: translateX(4px); transition: opacity .2s, transform .2s, background .2s, color .2s; }
+        .todo-item:hover .todo-del { opacity: 1; transform: none; }
+        .todo-del:hover { background: rgba(255,99,99,.16); color: #ff6b6b; }
+        .todo-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; min-height: 22px; }
+        .todo-empty { margin: 6px 0 2px; color: rgba(255,255,255,.5); font-size: 13px; text-align: center; padding: 14px 0; animation: tin .4s ease; width: 100%; }
+        .todo-clear { margin-left: auto; font-size: 12px; color: rgba(255,255,255,.55); background: transparent; border: 1px solid var(--glass-border); border-radius: 8px; padding: 5px 11px; cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
+        .todo-clear:hover { color: #ff6b6b; border-color: rgba(255,99,99,.4); background: rgba(255,99,99,.08); }
+        .hidden { display: none !important; }
+
+        /* ============ 双栏工具区（番茄钟 + 备忘录） ============ */
+        .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; margin: 0 0 30px; }
+        @media (max-width: 640px) { .tools { grid-template-columns: 1fr; } }
+        .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+        .panel-title { font-size: 1rem; font-weight: 600; letter-spacing: 1px; }
+        .panel-sub { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: rgba(255,255,255,.55); }
+
+        /* —— 番茄钟 —— */
+        .pz-ring-wrap { position: relative; width: 168px; height: 168px; margin: 16px auto 6px; }
+        .pz-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+        .pz-ring .bg { fill: none; stroke: rgba(255,255,255,.10); stroke-width: 8; }
+        .pz-ring .fg { fill: none; stroke: url(#pzGrad); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset .35s linear; }
+        .pz-time { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .pz-time .num { font-family: 'DIN Alternate', ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; font-size: 2.5rem; font-weight: 700; letter-spacing: 1px; }
+        .pz-time .mode { font-size: 12px; color: rgba(255,255,255,.6); margin-top: 2px; letter-spacing: 1px; }
+        .pz-modes { display: flex; gap: 8px; justify-content: center; margin: 12px 0 14px; }
+        .pz-modes button { font-size: 12px; color: rgba(255,255,255,.65); background: rgba(255,255,255,.05); border: 1px solid var(--glass-border); border-radius: 99px; padding: 5px 12px; cursor: pointer; transition: .2s; }
+        .pz-modes button:hover { background: rgba(255,255,255,.12); }
+        .pz-modes button.on { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+        .pz-ctrl { display: flex; gap: 10px; justify-content: center; }
+        .pz-ctrl button { border: none; border-radius: 10px; padding: 9px 22px; font-size: 14px; font-weight: 600; cursor: pointer; transition: filter .2s, transform .12s; }
+        .pz-ctrl button:active { transform: scale(.95); }
+        .pz-start { background: var(--good); color: #0c1016; }
+        .pz-start.run { background: #f59e0b; }
+        .pz-reset { background: rgba(255,255,255,.10); color: #fff; }
+        .pz-ctrl button:hover { filter: brightness(1.08); }
+
+        /* —— 备忘录 —— */
+        .memo-area { width: 100%; box-sizing: border-box; min-height: 172px; margin-top: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(255,255,255,.05); color: #fff; font-size: 14px; line-height: 1.65; font-family: inherit; outline: none; resize: vertical; transition: border-color .2s, box-shadow .2s, background .2s; }
+        .memo-area::placeholder { color: rgba(255,255,255,.4); }
+        .memo-area:focus { border-color: rgba(74,144,226,.7); background: rgba(255,255,255,.08); box-shadow: 0 0 0 3px rgba(74,144,226,.15); }
+        .memo-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+        .memo-status { font-size: 12px; color: rgba(255,255,255,.5); }
+        .memo-status .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--good); margin-right: 6px; vertical-align: middle; }
+        .memo-status.saving .dot { background: #f59e0b; }
+        .memo-clear { font-size: 12px; color: rgba(255,255,255,.55); background: transparent; border: 1px solid var(--glass-border); border-radius: 8px; padding: 5px 11px; cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
+        .memo-clear:hover { color: #ff6b6b; border-color: rgba(255,99,99,.4); background: rgba(255,99,99,.08); }
+
+        /* ========================================================================
+               🎡 大转盘模块 (融入工作台风格)
+               ======================================================================== */
+        .wheel-module {
+            width: 100%;
+            margin: 10px 0 20px;
+        }
+        .wheel-module .wheel-tabs {
+            display: flex;
+            gap: 6px;
+            background: var(--glass-bg);
+            border-radius: 14px;
+            padding: 6px;
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(8px);
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .wheel-module .wheel-tabs button {
+            flex: 1;
+            min-width: 60px;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 10px;
+            background: transparent;
+            color: rgba(255,255,255,0.6);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .wheel-module .wheel-tabs button:hover {
+            color: #fff;
+            background: rgba(255,255,255,0.06);
+        }
+        .wheel-module .wheel-tabs button.active {
+            background: var(--primary-color);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(74,144,226,0.3);
+        }
+        .wheel-module .page {
+            display: none;
+            animation: fadeUp 0.3s ease;
+        }
+        .wheel-module .page.active {
+            display: block;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ---- 转盘 ---- */
+        .wheel-container {
+            position: relative;
+            width: 100%;
+            max-width: 360px;
+            margin: 0 auto;
+            aspect-ratio: 1/1;
+            touch-action: none;
+        }
+        .wheel-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.4), 0 0 0 2px var(--glass-border);
+            transition: box-shadow 0.3s;
+            background: rgba(0,0,0,0.3);
+        }
+        .wheel-container .pointer {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 18px solid transparent;
+            border-right: 18px solid transparent;
+            border-top: 32px solid #ff6b6b;
+            filter: drop-shadow(0 4px 8px rgba(255,107,107,0.5));
+            z-index: 5;
+        }
+        .wheel-container .pointer::after {
+            content: '';
+            position: absolute;
+            top: -38px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 12px;
+            height: 12px;
+            background: #ff6b6b;
+            border-radius: 50%;
+            box-shadow: 0 0 20px rgba(255,107,107,0.6);
+        }
+        .wheel-container .center-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            background: var(--glass-bg);
+            border: 2px solid var(--glass-border);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            z-index: 6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 1px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            letter-spacing: 0.5px;
+            line-height: 1.2;
+        }
+        .wheel-container .center-btn:active {
+            transform: translate(-50%, -50%) scale(0.92);
+        }
+        .wheel-container .center-btn .sub {
+            font-size: 8px;
+            font-weight: 400;
+            opacity: 0.6;
+        }
+        .wheel-container .center-btn.spinning {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+        .wheel-controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .wheel-controls button {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 24px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            background: var(--glass-bg);
+            color: #fff;
+            border: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            backdrop-filter: blur(4px);
+        }
+        .wheel-controls button:active {
+            transform: scale(0.94);
+        }
+        .wheel-controls button.primary {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: #fff;
+            border: none;
+            box-shadow: 0 4px 16px rgba(255,107,107,0.35);
+        }
+        .wheel-controls button.primary:active {
+            box-shadow: 0 2px 8px rgba(255,107,107,0.2);
+        }
+        .wheel-controls button.ghost {
+            background: transparent;
+            border-color: var(--glass-border);
+        }
+
+        /* ---- 列表管理 ---- */
+        .list-manager {
+            margin-top: 16px;
+            background: var(--glass-bg);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+            backdrop-filter: blur(8px);
+        }
+        .list-manager .list-header {
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--glass-border);
+            background: rgba(0,0,0,0.15);
+        }
+        .list-manager .list-header .list-title {
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .list-manager .list-header .list-title .count {
+            font-size: 12px;
+            opacity: 0.6;
+            font-weight: 400;
+        }
+        .list-manager .list-header .list-actions {
+            display: flex;
+            gap: 6px;
+        }
+        .list-manager .list-header .list-actions button {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.5);
+            font-size: 13px;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 6px;
+            transition: 0.2s;
+        }
+        .list-manager .list-header .list-actions button:hover {
+            color: #fff;
+            background: rgba(255,255,255,0.06);
+        }
+        .list-manager .list-header .list-actions button.danger:hover {
+            color: #ff6b6b;
+        }
+        .list-manager .list-body {
+            padding: 6px 10px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .list-manager .list-body::-webkit-scrollbar {
+            width: 4px;
+        }
+        .list-manager .list-body::-webkit-scrollbar-thumb {
+            background: var(--glass-border);
+            border-radius: 4px;
+        }
+        .list-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 8px;
+            border-radius: 8px;
+            transition: 0.2s;
+        }
+        .list-item:hover {
+            background: rgba(255,255,255,0.04);
+        }
+        .list-item .item-index {
+            font-size: 12px;
+            opacity: 0.5;
+            width: 24px;
+            text-align: center;
+            font-weight: 500;
+        }
+        .list-item .item-name {
+            flex: 1;
+            font-size: 14px;
+            padding: 0 10px;
+            font-weight: 500;
+        }
+        .list-item .item-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.1);
+            flex-shrink: 0;
+        }
+        .list-item .item-del {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.4);
+            font-size: 16px;
+            cursor: pointer;
+            padding: 0 4px;
+            transition: 0.2s;
+            border-radius: 4px;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .list-item .item-del:hover {
+            color: #ff6b6b;
+            background: rgba(255,107,107,0.1);
+        }
+        .list-add {
+            display: flex;
+            gap: 8px;
+            padding: 10px 12px 14px;
+            border-top: 1px solid var(--glass-border);
+        }
+        .list-add input {
+            flex: 1;
+            padding: 8px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+            background: rgba(0,0,0,0.2);
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: 0.2s;
+        }
+        .list-add input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(74,144,226,0.15);
+        }
+        .list-add input::placeholder {
+            color: rgba(255,255,255,0.4);
+        }
+        .list-add button {
+            padding: 8px 18px;
+            border: none;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .list-add button:active {
+            transform: scale(0.94);
+        }
+
+        /* ---- 历史 ---- */
+        .history-section {
+            margin-top: 14px;
+            background: var(--glass-bg);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+            backdrop-filter: blur(8px);
+        }
+        .history-section .history-header {
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--glass-border);
+            background: rgba(0,0,0,0.12);
+        }
+        .history-section .history-header .h-title {
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .history-section .history-header .h-title .count {
+            font-size: 12px;
+            opacity: 0.6;
+            font-weight: 400;
+        }
+        .history-section .history-header button {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.4);
+            font-size: 13px;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 6px;
+            transition: 0.2s;
+        }
+        .history-section .history-header button:hover {
+            color: #ff6b6b;
+            background: rgba(255,107,107,0.08);
+        }
+        .history-list {
+            padding: 8px 12px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+        .history-list::-webkit-scrollbar {
+            width: 3px;
+        }
+        .history-list::-webkit-scrollbar-thumb {
+            background: var(--glass-border);
+            border-radius: 4px;
+        }
+        .history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 6px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            font-size: 13px;
+        }
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        .history-item .h-name {
+            font-weight: 500;
+        }
+        .history-item .h-time {
+            font-size: 11px;
+            opacity: 0.5;
+        }
+        .history-empty {
+            padding: 20px 0;
+            text-align: center;
+            opacity: 0.5;
+            font-size: 13px;
+        }
+
+        /* ---- 随机数 ---- */
+        .random-card {
+            background: var(--glass-bg);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            padding: 20px 18px;
+            backdrop-filter: blur(8px);
+        }
+        .random-card .field {
+            margin-bottom: 14px;
+        }
+        .random-card .field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            opacity: 0.7;
+            margin-bottom: 4px;
+        }
+        .random-card .field .value-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .random-card .field input[type="number"] {
+            width: 72px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            background: rgba(0,0,0,0.2);
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            outline: none;
+            transition: 0.2s;
+            text-align: center;
+        }
+        .random-card .field input[type="number"]:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(74,144,226,0.15);
+        }
+        .random-card .field .range-slider {
+            flex: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 4px;
+            border-radius: 4px;
+            background: var(--glass-border);
+            outline: none;
+            transition: 0.2s;
+        }
+        .random-card .field .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(255,107,107,0.3);
+        }
+        .random-card .field .range-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            cursor: pointer;
+            border: none;
+        }
+        .random-card .field .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .random-card .field .checkbox-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary-color);
+            cursor: pointer;
+        }
+        .random-card .gen-btn {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: #fff;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 16px rgba(255,107,107,0.25);
+            margin-top: 4px;
+        }
+        .random-card .gen-btn:active {
+            transform: scale(0.96);
+        }
+        .random-result {
+            margin-top: 14px;
+            padding: 14px;
+            background: rgba(0,0,0,0.15);
+            border-radius: 12px;
+            text-align: center;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            border: 1px solid var(--glass-border);
+        }
+        .random-result .r-number {
+            font-size: 26px;
+            font-weight: 800;
+            color: #ff6b6b;
+            background: rgba(255,107,107,0.08);
+            padding: 2px 14px;
+            border-radius: 10px;
+        }
+        .random-result .r-label {
+            font-size: 13px;
+            opacity: 0.6;
+        }
+
+        /* ---- 发现 ---- */
+        .discover-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .discover-card {
+            background: var(--glass-bg);
+            border-radius: 14px;
+            border: 1px solid var(--glass-border);
+            padding: 16px 12px;
+            text-align: center;
+            transition: 0.2s;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+        }
+        .discover-card:active {
+            transform: scale(0.95);
+        }
+        .discover-card .dc-icon {
+            font-size: 34px;
+            margin-bottom: 4px;
+        }
+        .discover-card .dc-name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .discover-card .dc-desc {
+            font-size: 11px;
+            opacity: 0.6;
+            margin-top: 2px;
+        }
+
+        .discover-result-box {
+            margin-top: 18px;
+            background: var(--glass-bg);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            padding: 18px;
+            text-align: center;
+            backdrop-filter: blur(4px);
+        }
+        .discover-result-box .dr-emoji {
+            font-size: 44px;
+            margin-bottom: 6px;
+        }
+        .discover-result-box .dr-label {
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        /* ---- 设置 ---- */
+        .settings-group {
+            max-width: 420px;
+            margin: 0 auto;
+        }
+        .settings-group .sg-title {
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0.5;
+            padding: 12px 4px 6px;
+            letter-spacing: 0.5px;
+        }
+        .settings-item {
+            background: var(--glass-bg);
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            backdrop-filter: blur(4px);
+        }
+        .settings-item .si-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .settings-item .si-left .si-icon {
+            font-size: 18px;
+            width: 28px;
+            text-align: center;
+        }
+        .settings-item .si-left .si-info .si-name {
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .settings-item .si-left .si-info .si-desc {
+            font-size: 11px;
+            opacity: 0.5;
+        }
+        .settings-item .si-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .settings-item .si-right .si-value {
+            font-size: 13px;
+            opacity: 0.6;
+        }
+        .settings-item select {
+            background: rgba(0,0,0,0.2);
+            color: #fff;
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 4px 8px;
+            font-size: 13px;
+            outline: none;
+        }
+
+        /* toggle switch (小) */
+        .toggle-sm {
+            width: 38px;
+            height: 22px;
+            border-radius: 11px;
+            background: var(--glass-border);
+            cursor: pointer;
+            transition: 0.2s;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .toggle-sm.active {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+        }
+        .toggle-sm .knob {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .toggle-sm.active .knob {
+            left: 19px;
+        }
+
+        /* ---- 结果弹窗 ---- */
+        .result-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+        .result-overlay.show {
+            display: flex;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .result-card {
+            background: #1e1e32;
+            border-radius: 18px;
+            padding: 28px 24px 22px;
+            max-width: 300px;
+            width: 90%;
+            text-align: center;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.8) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .result-card .re-emoji { font-size: 44px; margin-bottom: 6px; }
+        .result-card .re-name { font-size: 26px; font-weight: 800; color: #fff; margin-bottom: 2px; }
+        .result-card .re-sub { font-size: 13px; opacity: 0.6; margin-bottom: 16px; }
+        .result-card .btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .result-card .btn-group button {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 24px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            flex: 1;
+        }
+        .result-card .btn-group button:active {
+            transform: scale(0.94);
+        }
+        .result-card .btn-group .btn-close {
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+            border: 1px solid var(--glass-border);
+        }
+        .result-card .btn-group .btn-again {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(255,107,107,0.3);
+        }
+
+        /* toast */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(20,20,36,0.9);
+            color: #fff;
+            padding: 8px 22px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 300;
+            opacity: 0;
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+            white-space: nowrap;
+            backdrop-filter: blur(8px);
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+    <div class="header">
+        <div class="weather-box">
+            <i class="fas fa-cloud-sun"></i>
+            <span id="weather-text">📍 柳州 天气加载中...</span>
+        </div>
+    </div>
+    <div class="main-container">
+        <!-- 时钟 -->
+        <div class="clock-container">
+            <div class="clock-time" id="clockTime">12:00</div>
+            <div class="clock-date" id="clockDate">—</div>
+        </div>
+        <div class="greeting" id="greeting">你好，朋友</div>
+
+        <!-- 搜索 -->
+        <div class="search-container">
+            <div class="engine-selector" id="engineSelector">
+                <span id="currentEngineName">必应</span>
+                <i class="fas fa-chevron-down" style="font-size: 0.7rem;"></i>
+                <ul class="engine-list" id="engineList">
+                    <li data-engine="bing">必应</li>
+                    <li data-engine="baidu">百度</li>
+                    <li data-engine="google">谷歌</li>
+                    <li data-engine="bilibili">B站</li>
+                    <li data-engine="zhihu">知乎</li>
+                </ul>
+            </div>
+            <input type="text" class="search-input" id="searchInput" placeholder="搜索全网内容..." autofocus>
+            <i class="fas fa-search search-icon" id="searchBtn"></i>
+        </div>
+        <div class="quote-box" id="quote">“生活就像一盒巧克力...”</div>
+
+        <!-- 待办 -->
+        <section class="panel todo" aria-label="今日待办">
+            <div class="todo-head">
+                <span class="todo-title">📝 今日待办</span>
+                <span class="todo-count"><b id="todoDone">0</b> / <span id="todoTotal">0</span></span>
+            </div>
+            <div class="todo-progress"><i id="todoBar"></i></div>
+            <div class="todo-inwrap">
+                <input id="todoInput" class="todo-input" type="text" maxlength="120" placeholder="写下一件要做的事，回车添加…" autocomplete="off">
+                <span class="todo-ent">Enter</span>
+            </div>
+            <ul id="todoList" class="todo-list"></ul>
+            <div class="todo-foot">
+                <p id="todoEmpty" class="todo-empty hidden">还没有任务，清空大脑从这一行开始 ✦</p>
+                <button id="todoClear" class="todo-clear hidden" type="button">清除已完成</button>
+            </div>
+        </section>
+
+        <!-- 番茄钟 + 备忘录 -->
+        <div class="tools">
+            <section class="panel pz" aria-label="番茄钟">
+                <div class="panel-head">
+                    <span class="panel-title">🍅 番茄钟</span>
+                    <span class="panel-sub" id="pzCount">今日 0 个</span>
+                </div>
+                <div class="pz-ring-wrap">
+                    <svg class="pz-ring" viewBox="0 0 120 120">
+                        <defs>
+                            <linearGradient id="pzGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#4a90e2"/>
+                                <stop offset="100%" stop-color="#6ee7b7"/>
+                            </linearGradient>
+                        </defs>
+                        <circle class="bg" cx="60" cy="60" r="54"/>
+                        <circle class="fg" id="pzRing" cx="60" cy="60" r="54"/>
+                    </svg>
+                    <div class="pz-time">
+                        <span class="num" id="pzTime">25:00</span>
+                        <span class="mode" id="pzMode">专注</span>
+                    </div>
+                </div>
+                <div class="pz-modes" id="pzModes">
+                    <button data-m="focus" class="on">专注 25</button>
+                    <button data-m="short">短休 5</button>
+                    <button data-m="long">长休 15</button>
+                </div>
+                <div class="pz-ctrl">
+                    <button class="pz-start" id="pzStart" type="button">开始</button>
+                    <button class="pz-reset" id="pzReset" type="button">重置</button>
+                </div>
+            </section>
+
+            <section class="panel memo" aria-label="随手备忘录">
+                <div class="panel-head">
+                    <span class="panel-title">🗒️ 随手记</span>
+                    <span class="panel-sub" id="memoCount">0 字</span>
+                </div>
+                <textarea id="memoArea" class="memo-area" placeholder="灵感、片段、临时号码…想到就写，自动保存在本机。"></textarea>
+                <div class="memo-foot">
+                    <span class="memo-status" id="memoStatus"><span class="dot"></span>已保存</span>
+                    <button class="memo-clear" id="memoClear" type="button">清空</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- 常用工具 -->
+        <div class="nav-section">
+            <div class="nav-title">常用工具</div>
+            <div class="link-grid">
+                <a href="https://www.youtube.com" class="link-card" target="_blank"><i class="fab fa-youtube" style="color: #ff0000;"></i><span>YouTube</span></a>
+                <a href="https://x.com" class="link-card" target="_blank"><i class="fab fa-x-twitter" style="color: #ffffff;"></i><span>X (Twitter)</span></a>
+                <a href="https://www.bilibili.com" class="link-card" target="_blank"><i class="fab fa-bilibili" style="color: #00a1d6;"></i><span>Bilibili</span></a>
+                <a href="https://link3.cc/huangliangchen" class="link-card" target="_blank"><i class="fas fa-link" style="color: #4a90e2;"></i><span>Link3主页</span></a>
+            </div>
+        </div>
+        <div class="nav-section">
+            <div class="nav-title">AI 与 开发</div>
+            <div class="link-grid">
+                <a href="https://chat.openai.com" class="link-card" target="_blank"><i class="fas fa-robot"></i><span>ChatGPT</span></a>
+                <a href="https://github.com" class="link-card" target="_blank"><i class="fab fa-github"></i><span>GitHub</span></a>
+            </div>
+        </div>
+
+        <!-- ========================================================================
+             🎡 大转盘模块 (融入工作台)
+             ======================================================================== -->
+        <div class="wheel-module">
+            <!-- 标签切换 -->
+            <div class="wheel-tabs" id="wheelTabs">
+                <button class="active" data-target="pageWheel">🎡 转盘</button>
+                <button data-target="pageRandom">🎲 随机数</button>
+                <button data-target="pageDiscover">✨ 发现</button>
+                <button data-target="pageSettings">⚙️ 设置</button>
+            </div>
+
+            <!-- 转盘页 -->
+            <div class="page active" id="pageWheel">
+                <div class="wheel-container" id="wheelContainer">
+                    <canvas id="wheelCanvas" width="600" height="600"></canvas>
+                    <div class="pointer"></div>
+                    <button class="center-btn" id="spinBtn">
+                        <span>旋转</span>
+                        <span class="sub">抽一抽</span>
+                    </button>
+                </div>
+                <div class="wheel-controls">
+                    <button class="primary" id="spinBtn2">🎡 点击旋转</button>
+                    <button class="ghost" id="editListBtn">✏️ 编辑列表</button>
+                </div>
+
+                <!-- 列表管理 -->
+                <div class="list-manager" id="listManager" style="display:none;">
+                    <div class="list-header">
+                        <div class="list-title">
+                            📝 选项列表
+                            <span class="count" id="listCount">(0)</span>
+                        </div>
+                        <div class="list-actions">
+                            <button id="resetDefaultListBtn">↺ 重置</button>
+                            <button class="danger" id="clearListBtn">🗑️ 清空</button>
+                        </div>
+                    </div>
+                    <div class="list-body" id="listBody"></div>
+                    <div class="list-add">
+                        <input type="text" id="newItemInput" placeholder="输入新选项..." maxlength="20" />
+                        <button id="addItemBtn">添加</button>
+                    </div>
+                </div>
+
+                <!-- 历史记录 -->
+                <div class="history-section" id="historySection" style="display:none;">
+                    <div class="history-header">
+                        <div class="h-title">
+                            📋 历史记录
+                            <span class="count" id="historyCount">(0)</span>
+                        </div>
+                        <button id="clearHistoryBtn">清空</button>
+                    </div>
+                    <div class="history-list" id="historyList"></div>
+                </div>
+            </div>
+
+            <!-- 随机数页 -->
+            <div class="page" id="pageRandom">
+                <div style="max-width:420px;margin:0 auto;">
+                    <div class="random-card">
+                        <div class="field">
+                            <label>最小值</label>
+                            <div class="value-row">
+                                <input type="number" id="randMin" value="10" min="0" max="999" />
+                                <input type="range" class="range-slider" id="randMinRange" min="0" max="999" value="10" />
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>最大值</label>
+                            <div class="value-row">
+                                <input type="number" id="randMax" value="20" min="1" max="999" />
+                                <input type="range" class="range-slider" id="randMaxRange" min="1" max="999" value="20" />
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>生成个数</label>
+                            <div class="value-row">
+                                <input type="number" id="randCount" value="1" min="1" max="20" style="width:60px;" />
+                                <span style="opacity:0.5;font-size:13px;">最多 20 个</span>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <div class="checkbox-row">
+                                <input type="checkbox" id="randAllowRepeat" checked />
+                                <label for="randAllowRepeat">允许重复</label>
+                            </div>
+                        </div>
+                        <button class="gen-btn" id="randGenBtn">🎯 生成随机数</button>
+                        <div class="random-result" id="randResult">
+                            <span class="r-label">点击按钮生成</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 发现页 -->
+            <div class="page" id="pageDiscover">
+                <div class="discover-grid">
+                    <div class="discover-card" id="discoverBomb">
+                        <div class="dc-icon">💣</div>
+                        <div class="dc-name">指尖轮盘</div>
+                        <div class="dc-desc">看谁先点到炸弹</div>
+                    </div>
+                    <div class="discover-card" id="discoverDice">
+                        <div class="dc-icon">🎲</div>
+                        <div class="dc-name">骰子密语</div>
+                        <div class="dc-desc">掷骰子 · 经典</div>
+                    </div>
+                    <div class="discover-card" id="discoverCoin">
+                        <div class="dc-icon">🪙</div>
+                        <div class="dc-name">抛硬币</div>
+                        <div class="dc-desc">一正一反 · 看运气</div>
+                    </div>
+                    <div class="discover-card" id="discoverBingo">
+                        <div class="dc-icon">🏮</div>
+                        <div class="dc-name">中秋博饼</div>
+                        <div class="dc-desc">传统骰子游戏</div>
+                    </div>
+                </div>
+                <div class="discover-result-box" id="discoverResult">
+                    <div class="dr-emoji" id="discoverEmoji">👆</div>
+                    <div class="dr-label" id="discoverLabel">点击上面的工具试试</div>
+                </div>
+            </div>
+
+            <!-- 设置页 -->
+            <div class="page" id="pageSettings">
+                <div class="settings-group">
+                    <div class="sg-title">转盘设置</div>
+                    <div class="settings-item">
+                        <div class="si-left">
+                            <span class="si-icon">🎨</span>
+                            <div class="si-info">
+                                <div class="si-name">转盘配色</div>
+                                <div class="si-desc">方案 A / B / C</div>
+                            </div>
+                        </div>
+                        <div class="si-right">
+                            <select id="colorSchemeSelect">
+                                <option value="A">A · 活力</option>
+                                <option value="B">B · 海洋</option>
+                                <option value="C">C · 森林</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="settings-item">
+                        <div class="si-left">
+                            <span class="si-icon">⏱️</span>
+                            <div class="si-info">
+                                <div class="si-name">旋转时长</div>
+                                <div class="si-desc">转盘旋转持续时间</div>
+                            </div>
+                        </div>
+                        <div class="si-right">
+                            <select id="spinDurationSelect">
+                                <option value="3">3s</option>
+                                <option value="4" selected>4s</option>
+                                <option value="5">5s</option>
+                                <option value="6">6s</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="settings-item">
+                        <div class="si-left">
+                            <span class="si-icon">🔊</span>
+                            <div class="si-info">
+                                <div class="si-name">音效</div>
+                                <div class="si-desc">旋转及结果提示音</div>
+                            </div>
+                        </div>
+                        <div class="si-right">
+                            <div class="toggle-sm active" id="soundToggle">
+                                <div class="knob"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sg-title">关于</div>
+                    <div class="settings-item" id="aboutItem" style="cursor:pointer;">
+                        <div class="si-left">
+                            <span class="si-icon">📱</span>
+                            <div class="si-info">
+                                <div class="si-name">大转盘 v2.2.6</div>
+                                <div class="si-desc">晚上吃什么 · 决策助手</div>
+                            </div>
+                        </div>
+                        <div class="si-right">
+                            <span style="opacity:0.4;font-size:13px;">❤️</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 大转盘模块结束 -->
+
+    </div> <!-- main-container 结束 -->
+
+    <div class="footer"><p>© 2026 个人数字工作台 | <a href="https://link3.cc/huangliangchen">关于我</a></p></div>
+
+    <!-- ===== 结果弹窗（独立） ===== -->
+    <div class="result-overlay" id="resultOverlay">
+        <div class="result-card">
+            <div class="re-emoji" id="resultEmoji">🎉</div>
+            <div class="re-name" id="resultName">海底捞</div>
+            <div class="re-sub" id="resultSub">今晚就吃这个吧！</div>
+            <div class="btn-group">
+                <button class="btn-close" id="resultCloseBtn">再来一次</button>
+                <button class="btn-again" id="resultAgainBtn">✅ 就它了</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- 音乐组件 (可选) -->
+    <script src="https://cdn.jsdelivr.net/npm/aplayer@1.10.1/dist/APlayer.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/meting@2.0.1/dist/Meting.min.js"></script>
+    <meting-js server="netease" type="playlist" id="YOUR_PLAYLIST_ID" fixed="true" mutex="true" preload="none" order="random" theme="#4a90e2"></meting-js>
+
+    <script>
+    /* =====================================================================
+       原有工作台 JS (时钟、天气、一言、待办、番茄钟、备忘录)
+       ===================================================================== */
+
+    // ---- 时钟 ----
+    (function () {
+        const WK = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+        const pad = n => String(n).padStart(2, '0');
+        const $time = document.getElementById('clockTime');
+        const $date = document.getElementById('clockDate');
+        const $greet = document.getElementById('greeting');
+        function greet(h) {
+            if (h < 5)  return '夜深了，注意休息';
+            if (h < 9)  return '早安，新的一天';
+            if (h < 11) return '上午好，保持专注';
+            if (h < 13) return '中午好，记得吃饭';
+            if (h < 18) return '下午好，继续加油';
+            if (h < 23) return '晚上好，辛苦一天';
+            return '夜深了，注意休息';
+        }
+        function tick() {
+            const d = new Date();
+            $time.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+            $date.textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + WK[d.getDay()];
+            $greet.textContent = greet(d.getHours());
+        }
+        tick(); setInterval(tick, 1000);
+    })();
+
+    // ---- 搜索 ----
+    (function () {
+        const ENGINES = {
+            bing:     { name: '必应', url: 'https://www.bing.com/search?q=' },
+            baidu:    { name: '百度', url: 'https://www.baidu.com/s?wd=' },
+            google:   { name: '谷歌', url: 'https://www.google.com/search?q=' },
+            bilibili: { name: 'B站',  url: 'https://search.bilibili.com/all?keyword=' },
+            zhihu:    { name: '知乎', url: 'https://www.zhihu.com/search?type=content&q=' }
+        };
+        let cur = 'bing';
+        const $sel = document.getElementById('engineSelector');
+        const $list = document.getElementById('engineList');
+        const $name = document.getElementById('currentEngineName');
+        const $input = document.getElementById('searchInput');
+        const $btn = document.getElementById('searchBtn');
+        $sel.addEventListener('click', e => { e.stopPropagation(); $list.classList.toggle('show'); });
+        document.addEventListener('click', () => $list.classList.remove('show'));
+        $list.addEventListener('click', e => {
+            const li = e.target.closest('li'); if (!li) return;
+            cur = li.dataset.engine; $name.textContent = ENGINES[cur].name;
+            $list.classList.remove('show'); $input.focus();
+        });
+        function doSearch() {
+            const q = $input.value.trim();
+            if (q) window.open(ENGINES[cur].url + encodeURIComponent(q), '_blank');
+        }
+        $btn.addEventListener('click', doSearch);
+        $input.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+    })();
+
+    // ---- 天气 ----
+    (function () {
+        const HOST = 'me7fc4a2yv.re.qweatherapi.com';
+        const KEY  = '6a8243378e574C4a9CDA02D0d6303A65';
+        const LOC  = '101300301';
+        const $w = document.getElementById('weather-text');
+        async function load() {
+            try {
+                const r = await fetch(`https://${HOST}/v7/weather/now?location=${LOC}&key=${KEY}`);
+                const j = await r.json();
+                if (j.code !== '200') { $w.textContent = '📍 柳州 · 天气暂不可用'; return; }
+                const n = j.now;
+                $w.textContent = `📍 柳州 · ${n.text} ${n.temp}°  体感${n.feelsLike}°  ${n.windDir}${n.windScale}级  湿度${n.humidity}%`;
+            } catch (e) { $w.textContent = '📍 柳州 · 天气暂不可用'; }
+        }
+        load(); setInterval(load, 30 * 60 * 1000);
+    })();
+
+    // ---- 一言 ----
+    (function () {
+        const $q = document.getElementById('quote');
+        const fb = ['把今天的事做完，明天的你才会轻松。','专注，是把世界调成静音的能力。','慢慢来，比较快。'];
+        fetch('https://v1.hitokoto.cn/?c=a&c=b&c=k&encode=json')
+            .then(r => r.json())
+            .then(j => { $q.style.opacity = 0; setTimeout(() => { $q.textContent = '“' + j.hitokoto + '”'; $q.style.opacity = .8; }, 200); })
+            .catch(() => { $q.textContent = '“' + fb[Math.floor(Math.random() * fb.length)] + '”'; });
+    })();
+
+    // ---- 待办 ----
+    (function () {
+        const KEY = 'myTodos', $ = id => document.getElementById(id);
+        const list = $('todoList'), input = $('todoInput'), elDone = $('todoDone'),
+              elTotal = $('todoTotal'), bar = $('todoBar'), empty = $('todoEmpty'), clearBtn = $('todoClear');
+        let todos = load();
+        function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }
+        const save = () => localStorage.setItem(KEY, JSON.stringify(todos));
+        const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        function node(t) {
+            const li = document.createElement('li');
+            li.className = 'todo-item' + (t.done ? ' done' : ''); li.dataset.id = t.id;
+            const ck = document.createElement('span'); ck.className = 'todo-check';
+            ck.setAttribute('role', 'checkbox'); ck.setAttribute('aria-checked', t.done);
+            ck.innerHTML = '<svg viewBox="0 0 16 16"><path d="M3 8.5 L6.5 12 L13 4"/></svg>';
+            const tx = document.createElement('span'); tx.className = 'todo-text'; tx.textContent = t.text;
+            const dl = document.createElement('button'); dl.className = 'todo-del'; dl.type = 'button';
+            dl.setAttribute('aria-label', '删除'); dl.textContent = '✕';
+            ck.onclick = () => toggle(t.id); tx.onclick = () => toggle(t.id); dl.onclick = () => remove(t.id, li);
+            li.append(ck, tx, dl); return li;
+        }
+        function meta() {
+            const total = todos.length, done = todos.filter(t => t.done).length;
+            elDone.textContent = done; elTotal.textContent = total;
+            bar.style.width = total ? (done / total * 100) + '%' : '0%';
+            empty.classList.toggle('hidden', total !== 0);
+            clearBtn.classList.toggle('hidden', done === 0);
+        }
+        function add(text) {
+            text = text.trim(); if (!text) return;
+            const t = { id: uid(), text, done: false }; todos.unshift(t); save();
+            const n = node(t); n.classList.add('enter'); list.prepend(n);
+            n.addEventListener('animationend', () => n.classList.remove('enter'), { once: true }); meta();
+        }
+        function toggle(id) {
+            const t = todos.find(x => x.id === id); if (!t) return; t.done = !t.done; save();
+            const li = list.querySelector(`[data-id="${id}"]`);
+            if (li) { li.classList.toggle('done', t.done); li.querySelector('.todo-check').setAttribute('aria-checked', t.done); }
+            meta();
+        }
+        function remove(id, li) {
+            li.classList.add('removing');
+            const fin = () => { todos = todos.filter(x => x.id !== id); save(); li.remove(); meta(); };
+            li.addEventListener('transitionend', fin, { once: true }); setTimeout(fin, 400);
+        }
+        function clearDone() {
+            list.querySelectorAll('.todo-item.done').forEach(li => li.classList.add('removing'));
+            setTimeout(() => {
+                todos = todos.filter(t => !t.done); save(); list.innerHTML = '';
+                todos.slice().reverse().forEach(t => list.appendChild(node(t))); meta();
+            }, 320);
+        }
+        todos.forEach(t => list.appendChild(node(t))); meta();
+        input.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { add(input.value); input.value = ''; }
+            if (e.key === 'Escape') input.blur();
+        });
+        clearBtn.onclick = clearDone;
+    })();
+
+    // ---- 番茄钟 ----
+    (function () {
+        const $ = id => document.getElementById(id);
+        const DUR = { focus: 25 * 60, short: 5 * 60, long: 15 * 60 };
+        const LABEL = { focus: '专注', short: '短休息', long: '长休息' };
+        const ring = $('pzRing'), $time = $('pzTime'), $mode = $('pzMode'),
+              $start = $('pzStart'), $reset = $('pzReset'), $modes = $('pzModes'), $count = $('pzCount');
+        const C = 2 * Math.PI * 54;
+        ring.style.strokeDasharray = C;
+
+        let mode = 'focus', remaining = DUR[mode], running = false, endTime = 0, timer = null;
+        let audioCtx = null;
+
+        const pad = n => String(n).padStart(2, '0');
+        function todayStr() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+        function loadCount() { try { const o = JSON.parse(localStorage.getItem('pzToday')); if (o && o.d === todayStr()) return o.n; } catch {} return 0; }
+        function saveCount(n) { localStorage.setItem('pzToday', JSON.stringify({ d: todayStr(), n })); }
+        let done = loadCount();
+        $count.textContent = '今日 ' + done + ' 个';
+
+        function render() {
+            $time.textContent = pad(Math.floor(remaining / 60)) + ':' + pad(remaining % 60);
+            $mode.textContent = LABEL[mode];
+            const frac = DUR[mode] ? remaining / DUR[mode] : 0;
+            ring.style.strokeDashoffset = C * (1 - frac);
+        }
+        function setMode(m) {
+            stop();
+            mode = m; remaining = DUR[m];
+            [...$modes.children].forEach(b => b.classList.toggle('on', b.dataset.m === m));
+            render();
+        }
+        function ensureAudio() {
+            if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function beep() {
+            if (!audioCtx) return;
+            const t0 = audioCtx.currentTime;
+            [0, 0.28, 0.56].forEach((off, i) => {
+                const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                osc.type = 'sine'; osc.frequency.value = i === 2 ? 1320 : 990;
+                const t = t0 + off;
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+                osc.connect(g).connect(audioCtx.destination);
+                osc.start(t); osc.stop(t + 0.24);
+            });
+        }
+        function tick() {
+            remaining = Math.max(0, Math.round((endTime - Date.now()) / 1000));
+            render();
+            if (remaining <= 0) finish();
+        }
+        function start() {
+            if (running) return;
+            ensureAudio();
+            running = true; endTime = Date.now() + remaining * 1000;
+            $start.textContent = '暂停'; $start.classList.add('run');
+            timer = setInterval(tick, 250);
+        }
+        function pause() {
+            running = false; clearInterval(timer);
+            $start.textContent = '继续'; $start.classList.remove('run');
+        }
+        function stop() {
+            running = false; clearInterval(timer);
+            $start.textContent = '开始'; $start.classList.remove('run');
+        }
+        function finish() {
+            stop(); beep();
+            if (mode === 'focus') { done++; saveCount(done); $count.textContent = '今日 ' + done + ' 个'; setMode('short'); }
+            else { setMode('focus'); }
+        }
+        $start.onclick = () => { running ? pause() : start(); };
+        $reset.onclick = () => { stop(); remaining = DUR[mode]; render(); };
+        $modes.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); });
+        render();
+    })();
+
+    // ---- 备忘录 ----
+    (function () {
+        const KEY = 'myMemo', $ = id => document.getElementById(id);
+        const area = $('memoArea'), $status = $('memoStatus'), $count = $('memoCount'), $clear = $('memoClear');
+        let t = null;
+        function setStatus(saving) {
+            $status.classList.toggle('saving', saving);
+            $status.innerHTML = '<span class="dot"></span>' + (saving ? '保存中…' : '已保存');
+        }
+        function count() { $count.textContent = area.value.length + ' 字'; }
+        area.value = localStorage.getItem(KEY) || '';
+        count();
+        area.addEventListener('input', () => {
+            count(); setStatus(true);
+            clearTimeout(t);
+            t = setTimeout(() => { localStorage.setItem(KEY, area.value); setStatus(false); }, 300);
+        });
+        $clear.onclick = () => {
+            if (!area.value || confirm('确定清空备忘录？此操作不可撤销。')) {
+                area.value = ''; localStorage.setItem(KEY, ''); count(); setStatus(false);
+            }
+        };
+    })();
+
+
+    /* =====================================================================
+       🎡 大转盘 JS (独立融入)
+       ===================================================================== */
+    (function() {
+        // ---- 数据 ----
+        const DEFAULT_ITEMS = ['烧烤', '麻辣烫', '海底捞', '重达八重', '火锅', '麦当劳'];
+        const COLOR_SCHEMES = {
+            A: ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#FF6BD6', '#FFB347', '#6BFFE6', '#FF8A8A', '#A66BFF', '#FFB347'],
+            B: ['#00B4D8', '#48CAE4', '#90E0EF', '#ADE8F4', '#CAF0F8', '#0077B6', '#023E8A', '#0096C7', '#00B4D8', '#48CAE4'],
+            C: ['#2D6A4F', '#40916C', '#52B788', '#74C69D', '#95D5B2', '#B7E4C7', '#D8F3DC', '#1B4332', '#2D6A4F', '#40916C'],
+        };
+        const EMOJIS = ['🍕', '🍔', '🌮', '🍣', '🍜', '🍛', '🥘', '🍱', '🥩', '🍗', '🌭', '🧆', '🍝', '🥗', '🍲', '🍙'];
+
+        let items = [...DEFAULT_ITEMS];
+        let history = [];
+        let currentAngle = 0;
+        let isSpinning = false;
+        let spinDuration = 4;
+        let colorScheme = 'A';
+        let soundEnabled = true;
+
+        // ---- DOM ----
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        const spinBtn2 = document.getElementById('spinBtn2');
+        const resultOverlay = document.getElementById('resultOverlay');
+        const resultName = document.getElementById('resultName');
+        const resultEmoji = document.getElementById('resultEmoji');
+        const resultSub = document.getElementById('resultSub');
+        const resultCloseBtn = document.getElementById('resultCloseBtn');
+        const resultAgainBtn = document.getElementById('resultAgainBtn');
+        const listManager = document.getElementById('listManager');
+        const listBody = document.getElementById('listBody');
+        const listCount = document.getElementById('listCount');
+        const newItemInput = document.getElementById('newItemInput');
+        const addItemBtn = document.getElementById('addItemBtn');
+        const editListBtn = document.getElementById('editListBtn');
+        const resetDefaultListBtn = document.getElementById('resetDefaultListBtn');
+        const clearListBtn = document.getElementById('clearListBtn');
+        const historySection = document.getElementById('historySection');
+        const historyList = document.getElementById('historyList');
+        const historyCount = document.getElementById('historyCount');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+        const colorSchemeSelect = document.getElementById('colorSchemeSelect');
+        const spinDurationSelect = document.getElementById('spinDurationSelect');
+        const soundToggle = document.getElementById('soundToggle');
+        const toast = document.getElementById('toast');
+        const aboutItem = document.getElementById('aboutItem');
+
+        // 随机数
+        const randMin = document.getElementById('randMin');
+        const randMax = document.getElementById('randMax');
+        const randCount = document.getElementById('randCount');
+        const randAllowRepeat = document.getElementById('randAllowRepeat');
+        const randGenBtn = document.getElementById('randGenBtn');
+        const randResult = document.getElementById('randResult');
+        const randMinRange = document.getElementById('randMinRange');
+        const randMaxRange = document.getElementById('randMaxRange');
+
+        // 发现
+        const discoverEmoji = document.getElementById('discoverEmoji');
+        const discoverLabel = document.getElementById('discoverLabel');
+
+        // ---- 工具 ----
+        function shuffle(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+        function randomBetween(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+        function getColors(count) {
+            const palette = COLOR_SCHEMES[colorScheme] || COLOR_SCHEMES.A;
+            const colors = [];
+            for (let i = 0; i < count; i++) {
+                colors.push(palette[i % palette.length]);
+            }
+            return colors;
+        }
+        function getEmoji(index) {
+            return EMOJIS[index % EMOJIS.length];
+        }
+        function showToast(msg, duration = 1800) {
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.remove('show'), duration);
+        }
+
+        // ---- 音效 ----
+        let audioCtxW = null;
+        function getAudioCtx() {
+            if (!audioCtxW) {
+                try { audioCtxW = new(window.AudioContext || window.webkitAudioContext)(); } catch(_) {}
+            }
+            return audioCtxW;
+        }
+        function playBeep(freq = 800, duration = 80, type = 'sine') {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration / 1000);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + duration / 1000);
+            } catch (_) { /* ignore */ }
+        }
+        function playSpinSound() {
+            if (!soundEnabled) return;
+            for (let i = 0; i < 4; i++) {
+                setTimeout(() => playBeep(400 + i * 150, 40, 'sawtooth'), i * 80);
+            }
+        }
+        function playResultSound() {
+            if (!soundEnabled) return;
+            setTimeout(() => playBeep(600, 120, 'sine'), 0);
+            setTimeout(() => playBeep(900, 150, 'sine'), 150);
+            setTimeout(() => playBeep(1200, 180, 'sine'), 300);
+        }
+
+        // ---- 绘制转盘 ----
+        function drawWheel(rotation = 0) {
+            const w = canvas.width;
+            const h = canvas.height;
+            const cx = w / 2;
+            const cy = h / 2;
+            const r = Math.min(w, h) / 2 - 12;
+
+            ctx.clearRect(0, 0, w, h);
+
+            const count = items.length;
+            if (count === 0) {
+                ctx.fillStyle = 'rgba(255,255,255,0.08)';
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#aaa';
+                ctx.font = '18px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('请添加选项', cx, cy);
+                return;
+            }
+
+            const colors = getColors(count);
+            const angleStep = (Math.PI * 2) / count;
+            const rotRad = (rotation * Math.PI) / 180;
+
+            for (let i = 0; i < count; i++) {
+                const start = i * angleStep + rotRad;
+                const end = start + angleStep;
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, r, start, end);
+                ctx.closePath();
+
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                const midAngle = start + angleStep / 2;
+                const textR = r * 0.62;
+                const tx = cx + Math.cos(midAngle) * textR;
+                const ty = cy + Math.sin(midAngle) * textR;
+
+                ctx.save();
+                ctx.translate(tx, ty);
+                ctx.rotate(midAngle + (midAngle > Math.PI / 2 ? Math.PI : 0));
+
+                const fontSize = Math.min(r / 9, 18);
+                ctx.font = `600 ${fontSize}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                ctx.shadowBlur = 6;
+
+                const name = items[i];
+                const maxLen = 8;
+                const displayName = name.length > maxLen ? name.slice(0, maxLen) + '..' : name;
+                ctx.fillStyle = '#fff';
+                ctx.fillText(displayName, 0, 0);
+                ctx.restore();
+            }
+
+            // 中心装饰
+            const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.18);
+            grad.addColorStop(0, 'rgba(255,255,255,0.2)');
+            grad.addColorStop(1, 'rgba(0,0,0,0.3)');
+            ctx.beginPath();
+            ctx.arc(cx, cy, r * 0.14, 0, Math.PI * 2);
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+
+        // ---- 获取选中 ----
+        function getSelectedItem(rotation) {
+            const count = items.length;
+            if (count === 0) return null;
+            const angleStep = 360 / count;
+            const pointerAngle = -90;
+            let rawAngle = (pointerAngle - rotation) % 360;
+            if (rawAngle < 0) rawAngle += 360;
+            const idx = Math.floor(rawAngle / angleStep) % count;
+            return { index: idx, name: items[idx] };
+        }
+
+        // ---- 旋转 ----
+        function spinWheel() {
+            if (isSpinning) return;
+            if (items.length === 0) {
+                showToast('请先添加选项！');
+                return;
+            }
+
+            isSpinning = true;
+            spinBtn.classList.add('spinning');
+            spinBtn2.disabled = true;
+            playSpinSound();
+
+            const duration = spinDuration * 1000;
+            const startAngle = currentAngle;
+            const extraSpins = 5 + Math.random() * 4;
+            const targetOffset = Math.random() * 360;
+            const targetAngle = startAngle + extraSpins * 360 + targetOffset;
+
+            const startTime = performance.now();
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                const current = startAngle + (targetAngle - startAngle) * eased;
+                currentAngle = current;
+                drawWheel(current);
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    currentAngle = targetAngle;
+                    drawWheel(targetAngle);
+                    const result = getSelectedItem(targetAngle);
+                    if (result) {
+                        const nowStr = new Date().toLocaleString('zh-CN', { hour12: false });
+                        history.push({ name: result.name, time: nowStr, emoji: getEmoji(result.index) });
+                        if (history.length > 100) history.shift();
+                        saveHistory();
+                        updateHistoryUI();
+                        showResult(result.name, getEmoji(result.index));
+                        playResultSound();
+                    }
+                    isSpinning = false;
+                    spinBtn.classList.remove('spinning');
+                    spinBtn2.disabled = false;
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        // ---- 结果弹窗 ----
+        function showResult(name, emoji) {
+            resultName.textContent = name;
+            resultEmoji.textContent = emoji || '🎉';
+            resultSub.textContent = '今晚就吃这个吧！';
+            resultOverlay.classList.add('show');
+        }
+        function hideResult() {
+            resultOverlay.classList.remove('show');
+        }
+
+        // ---- UI 更新 ----
+        function updateListUI() {
+            const container = listBody;
+            container.innerHTML = '';
+            if (items.length === 0) {
+                container.innerHTML =
+                    `<div style="padding:24px 0;text-align:center;opacity:0.5;font-size:14px;">暂无选项，添加一些吧</div>`;
+                listCount.textContent = '(0)';
+                return;
+            }
+            const colors = getColors(items.length);
+            items.forEach((name, idx) => {
+                const div = document.createElement('div');
+                div.className = 'list-item';
+                div.innerHTML = `
+                    <span class="item-index">${idx + 1}</span>
+                    <span class="item-name">${name}</span>
+                    <span class="item-color" style="background:${colors[idx % colors.length]};"></span>
+                    <button class="item-del" data-index="${idx}">✕</button>
+                `;
+                container.appendChild(div);
+            });
+            container.querySelectorAll('.item-del').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const idx = parseInt(this.dataset.index);
+                    if (items.length <= 2) {
+                        showToast('至少保留 2 个选项');
+                        return;
+                    }
+                    items.splice(idx, 1);
+                    saveItems();
+                    updateListUI();
+                    drawWheel(currentAngle);
+                });
+            });
+            listCount.textContent = `(${items.length})`;
+        }
+
+        function updateHistoryUI() {
+            const container = historyList;
+            container.innerHTML = '';
+            if (history.length === 0) {
+                container.innerHTML = `<div class="history-empty">还没有记录，转一次试试</div>`;
+                historyCount.textContent = '(0)';
+                return;
+            }
+            const reversed = [...history].reverse();
+            reversed.forEach((item) => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `
+                    <span class="h-name">${item.emoji || '🍽️'} ${item.name}</span>
+                    <span class="h-time">${item.time}</span>
+                `;
+                container.appendChild(div);
+            });
+            historyCount.textContent = `(${history.length})`;
+        }
+
+        // ---- 存储 ----
+        function saveItems() {
+            try { localStorage.setItem('wheel_items', JSON.stringify(items)); } catch (_) {}
+        }
+        function loadItems() {
+            try {
+                const data = localStorage.getItem('wheel_items');
+                if (data) {
+                    const parsed = JSON.parse(data);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        items = parsed;
+                        return true;
+                    }
+                }
+            } catch (_) {}
+            return false;
+        }
+        function saveHistory() {
+            try { localStorage.setItem('wheel_history', JSON.stringify(history)); } catch (_) {}
+        }
+        function loadHistory() {
+            try {
+                const data = localStorage.getItem('wheel_history');
+                if (data) {
+                    const parsed = JSON.parse(data);
+                    if (Array.isArray(parsed)) {
+                        history = parsed;
+                        return true;
+                    }
+                }
+            } catch (_) {}
+            return false;
+        }
+        function saveSettings() {
+            try {
+                localStorage.setItem('wheel_settings', JSON.stringify({
+                    colorScheme,
+                    spinDuration,
+                    soundEnabled
+                }));
+            } catch (_) {}
+        }
+        function loadSettings() {
+            try {
+                const data = localStorage.getItem('wheel_settings');
+                if (data) {
+                    const s = JSON.parse(data);
+                    if (s.colorScheme) colorScheme = s.colorScheme;
+                    if (s.spinDuration) spinDuration = s.spinDuration;
+                    if (s.soundEnabled !== undefined) soundEnabled = s.soundEnabled;
+                    return true;
+                }
+            } catch (_) {}
+            return false;
+        }
+
+        // ---- 应用设置 ----
+        function applyWheelSettings() {
+            colorSchemeSelect.value = colorScheme;
+            spinDurationSelect.value = spinDuration;
+            if (soundEnabled) {
+                soundToggle.classList.add('active');
+            } else {
+                soundToggle.classList.remove('active');
+            }
+            drawWheel(currentAngle);
+        }
+
+        // ---- 标签切换（大转盘内部） ----
+        const wheelTabs = document.getElementById('wheelTabs');
+        wheelTabs.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const targetId = this.dataset.target;
+                // 更新按钮状态
+                wheelTabs.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                // 更新页面
+                document.querySelectorAll('.wheel-module .page').forEach(p => p.classList.remove('active'));
+                const targetPage = document.getElementById(targetId);
+                if (targetPage) targetPage.classList.add('active');
+            });
+        });
+
+        // ---- 初始化 ----
+        function initWheel() {
+            const itemsLoaded = loadItems();
+            if (!itemsLoaded) {
+                items = [...DEFAULT_ITEMS];
+                saveItems();
+            }
+            loadHistory();
+            loadSettings();
+
+            applyWheelSettings();
+            updateListUI();
+            updateHistoryUI();
+
+            // 事件
+            spinBtn.addEventListener('click', spinWheel);
+            spinBtn2.addEventListener('click', spinWheel);
+
+            resultCloseBtn.addEventListener('click', hideResult);
+            resultAgainBtn.addEventListener('click', () => {
+                hideResult();
+                setTimeout(spinWheel, 300);
+            });
+            resultOverlay.addEventListener('click', (e) => {
+                if (e.target === resultOverlay) hideResult();
+            });
+
+            editListBtn.addEventListener('click', () => {
+                const isOpen = listManager.style.display !== 'none';
+                listManager.style.display = isOpen ? 'none' : 'block';
+                listManager._manualOpen = !isOpen;
+                if (listManager.style.display === 'block') updateListUI();
+            });
+
+            addItemBtn.addEventListener('click', () => {
+                const val = newItemInput.value.trim();
+                if (!val) { showToast('请输入选项名称'); return; }
+                if (items.includes(val)) { showToast('选项已存在'); return; }
+                if (items.length >= 20) { showToast('最多 20 个选项'); return; }
+                items.push(val);
+                saveItems();
+                updateListUI();
+                drawWheel(currentAngle);
+                newItemInput.value = '';
+                newItemInput.focus();
+                showToast(`已添加: ${val}`);
+            });
+            newItemInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') addItemBtn.click();
+            });
+
+            resetDefaultListBtn.addEventListener('click', () => {
+                if (items.length === DEFAULT_ITEMS.length && items.every((v, i) => v === DEFAULT_ITEMS[i])) {
+                    showToast('已经是默认列表');
+                    return;
+                }
+                items = [...DEFAULT_ITEMS];
+                saveItems();
+                updateListUI();
+                drawWheel(currentAngle);
+                showToast('已重置为默认列表');
+            });
+
+            clearListBtn.addEventListener('click', () => {
+                if (items.length === 0) { showToast('列表已空'); return; }
+                if (confirm('确定要清空所有选项吗？')) {
+                    items = [];
+                    saveItems();
+                    updateListUI();
+                    drawWheel(currentAngle);
+                    showToast('已清空');
+                }
+            });
+
+            // 历史
+            document.getElementById('historyToggleBtn')?.addEventListener('click', () => {
+                const isOpen = historySection.style.display !== 'none';
+                historySection.style.display = isOpen ? 'none' : 'block';
+                historySection._manualOpen = !isOpen;
+                if (historySection.style.display === 'block') updateHistoryUI();
+            });
+            // 为了兼容，直接用 historySection 自己控制？ 加一个小按钮逻辑，但为了简洁，我们在转盘页加个显示历史的按钮？ 但已经有了历史区域，通过编辑列表旁边的按钮？ 其实之前有 historyToggleBtn，但原工作台没有，我们在转盘页加一个？ 既然有历史区域，我加一个显示/隐藏的按钮在转盘标题旁？ 但为了简化，我直接用编辑列表的按钮隐藏显示历史？ 或者单独加一个。 不过用户之前的截图里有个 historyToggleBtn，我把它放在转盘页面的右上角，但这里没有，我直接用编辑列表按钮附近的空位？ 好吧，既然历史区域默认隐藏，我加一个“📋 历史”按钮在转盘控制区旁边。 让我在 wheel-controls 里加一个。
+            // 但是为了快速，用户可以通过点击编辑列表后，历史区域自己显示？ 不，我加个按钮。
+            // 在 wheel-controls 里加一个 button
+            const historyBtn = document.createElement('button');
+            historyBtn.className = 'ghost';
+            historyBtn.textContent = '📋 历史';
+            historyBtn.style.cssText = 'padding:8px 16px;border:none;border-radius:24px;font-size:14px;font-weight:600;cursor:pointer;background:transparent;color:#fff;border:1px solid var(--glass-border);';
+            historyBtn.addEventListener('click', () => {
+                const isOpen = historySection.style.display !== 'none';
+                historySection.style.display = isOpen ? 'none' : 'block';
+                historySection._manualOpen = !isOpen;
+                if (historySection.style.display === 'block') updateHistoryUI();
+            });
+            document.querySelector('.wheel-controls').appendChild(historyBtn);
+
+            clearHistoryBtn.addEventListener('click', () => {
+                if (history.length === 0) { showToast('暂无历史记录'); return; }
+                if (confirm('确定清空所有历史记录吗？')) {
+                    history = [];
+                    saveHistory();
+                    updateHistoryUI();
+                    showToast('已清空历史');
+                }
+            });
+
+            // 设置项
+            colorSchemeSelect.addEventListener('change', function() {
+                colorScheme = this.value;
+                saveSettings();
+                drawWheel(currentAngle);
+                showToast(`配色: ${this.options[this.selectedIndex].text}`);
+            });
+            spinDurationSelect.addEventListener('change', function() {
+                spinDuration = parseInt(this.value);
+                saveSettings();
+                showToast(`旋转时长: ${spinDuration}s`);
+            });
+            soundToggle.addEventListener('click', function() {
+                soundEnabled = !soundEnabled;
+                this.classList.toggle('active');
+                saveSettings();
+                showToast(soundEnabled ? '音效已开启' : '音效已关闭');
+                if (soundEnabled) playBeep(600, 80);
+            });
+            aboutItem.addEventListener('click', () => {
+                showToast('❤️ 大转盘 v2.2.6 · 祝你好胃口！');
+            });
+
+            // 随机数
+            randMin.addEventListener('input', () => {
+                let v = parseInt(randMin.value) || 0;
+                if (v > parseInt(randMax.value)) randMax.value = v + 1;
+                randMinRange.value = v;
+            });
+            randMinRange.addEventListener('input', () => {
+                let v = parseInt(randMinRange.value) || 0;
+                if (v > parseInt(randMax.value)) randMax.value = v + 1;
+                randMin.value = v;
+            });
+            randMax.addEventListener('input', () => {
+                let v = parseInt(randMax.value) || 1;
+                if (v < parseInt(randMin.value)) randMin.value = v - 1;
+                randMaxRange.value = v;
+            });
+            randMaxRange.addEventListener('input', () => {
+                let v = parseInt(randMaxRange.value) || 1;
+                if (v < parseInt(randMin.value)) randMin.value = v - 1;
+                randMax.value = v;
+            });
+
+            randGenBtn.addEventListener('click', () => {
+                const min = parseInt(randMin.value) || 0;
+                const max = parseInt(randMax.value) || 1;
+                const count = parseInt(randCount.value) || 1;
+                const allowRepeat = randAllowRepeat.checked;
+
+                if (min > max) { showToast('最小值不能大于最大值'); return; }
+                if (count < 1 || count > 20) { showToast('个数在 1~20 之间'); return; }
+                if (!allowRepeat && count > (max - min + 1)) { showToast('不重复时个数不能超过范围大小'); return; }
+
+                let results = [];
+                if (allowRepeat) {
+                    for (let i = 0; i < count; i++) {
+                        results.push(randomBetween(min, max));
+                    }
+                } else {
+                    const pool = [];
+                    for (let i = min; i <= max; i++) pool.push(i);
+                    shuffle(pool);
+                    results = pool.slice(0, count);
+                }
+                randResult.innerHTML = results.map(n =>
+                    `<span class="r-number">${n}</span>`
+                ).join(' ');
+                showToast(`生成 ${results.length} 个随机数`);
+                playBeep(600, 60);
+                setTimeout(() => playBeep(900, 60), 120);
+            });
+
+            // 发现
+            document.getElementById('discoverBomb').addEventListener('click', () => {
+                discoverEmoji.textContent = '💣';
+                discoverLabel.textContent = '💥 指尖轮盘 · 看谁先点到炸弹！';
+                const bombIdx = randomBetween(0, 8);
+                setTimeout(() => {
+                    discoverEmoji.textContent = '💥';
+                    discoverLabel.textContent = `💣 炸弹在第 ${bombIdx + 1} 个位置！`;
+                    playResultSound();
+                }, 600);
+                playBeep(300, 200, 'sawtooth');
+            });
+            document.getElementById('discoverDice').addEventListener('click', () => {
+                const val = randomBetween(1, 6);
+                const emojis = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+                discoverEmoji.textContent = '🎲';
+                let count = 0;
+                const interval = setInterval(() => {
+                    discoverEmoji.textContent = ['🎲', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][count % 7];
+                    count++;
+                    if (count > 10) {
+                        clearInterval(interval);
+                        discoverEmoji.textContent = emojis[val - 1];
+                        discoverLabel.textContent = `🎯 掷出了 ${val} 点！`;
+                        playResultSound();
+                    }
+                }, 80);
+            });
+            document.getElementById('discoverCoin').addEventListener('click', () => {
+                const val = Math.random() < 0.5 ? '正面' : '反面';
+                discoverEmoji.textContent = '🪙';
+                let flips = 0;
+                const interval = setInterval(() => {
+                    discoverEmoji.textContent = flips % 2 === 0 ? '🪙' : '✨';
+                    flips++;
+                    if (flips > 8) {
+                        clearInterval(interval);
+                        discoverEmoji.textContent = val === '正面' ? '🪙' : '🪙';
+                        discoverLabel.textContent = `🪙 ${val}！`;
+                        playResultSound();
+                    }
+                }, 70);
+            });
+            document.getElementById('discoverBingo').addEventListener('click', () => {
+                const results = [];
+                for (let i = 0; i < 4; i++) {
+                    results.push(randomBetween(1, 6));
+                }
+                const sum = results.reduce((a, b) => a + b, 0);
+                discoverEmoji.textContent = '🏮';
+                discoverLabel.textContent = `🎲 ${results.join(' · ')}  合计 ${sum} 点`;
+                playBeep(500, 80);
+                setTimeout(() => playBeep(700, 80), 100);
+                setTimeout(() => playBeep(900, 100), 200);
+            });
+
+            // resize
+            let resizeTimer;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(() => drawWheel(currentAngle), 200);
+            });
+
+            console.log('🎡 大转盘模块已启动');
+        }
+
+        // 在 DOM 加载完成后初始化
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initWheel);
+        } else {
+            initWheel();
+        }
+
+    })();
+    </script>
+</body>
+</html>
